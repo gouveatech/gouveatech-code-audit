@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1027" height="596" viewBox="0 0 1027 596" role="img" aria-label="gtaudit fix (dry run)">
+<rect width="100%" height="100%" rx="10" fill="#0d1117"/>
+<circle cx="22" cy="18" r="6" fill="#ff5f56"/><circle cx="42" cy="18" r="6" fill="#ffbd2e"/><circle cx="62" cy="18" r="6" fill="#27c93f"/>
+<text x="514" y="22" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,Menlo,monospace" font-size="12" text-anchor="middle">gtaudit fix (dry run)</text>
+<g font-family="ui-monospace,SFMono-Regular,Consolas,Menlo,monospace" font-size="13.5" xml:space="preserve">
+<text x="18" y="58" fill="#d2a8ff" style="white-space:pre">$ gtaudit fix billing.php NOTES.md</text>
+<text x="18" y="77" fill="#e6edf3" style="white-space:pre">--- a/billing.php</text>
+<text x="18" y="96" fill="#e6edf3" style="white-space:pre">+++ b/billing.php</text>
+<text x="18" y="115" fill="#e6edf3" style="white-space:pre">@@ -1,3 +1,3 @@</text>
+<text x="18" y="134" fill="#e6edf3" style="white-space:pre"> &lt;?php</text>
+<text x="18" y="153" fill="#ffa198" style="white-space:pre">-// Calculates the t&#x27E6;U+200B&#x27E7;otal with tax</text>
+<text x="18" y="172" fill="#7ee787" style="white-space:pre">+// Calculates the total with tax</text>
+<text x="18" y="191" fill="#e6edf3" style="white-space:pre"> function total(float $price): float {</text>
+<text x="18" y="210" fill="#e6edf3" style="white-space:pre"></text>
+<text x="18" y="229" fill="#8b949e" style="white-space:pre">  validated: bytes: only the 3 byte(s) of the removed characters changed; encoding utf-8</text>
+<text x="18" y="248" fill="#8b949e" style="white-space:pre">  validated: line endings: identical</text>
+<text x="18" y="267" fill="#8b949e" style="white-space:pre">  validated: structure: strings and comments unchanged</text>
+<text x="18" y="286" fill="#8b949e" style="white-space:pre">  validated: php: identical tokens (comments and whitespace ignored)</text>
+<text x="18" y="305" fill="#8b949e" style="white-space:pre">  validated: non-fixable findings preserved: 1</text>
+<text x="18" y="324" fill="#e6edf3" style="white-space:pre"></text>
+<text x="18" y="343" fill="#e6edf3" style="white-space:pre">--- a/NOTES.md</text>
+<text x="18" y="362" fill="#e6edf3" style="white-space:pre">+++ b/NOTES.md</text>
+<text x="18" y="381" fill="#e6edf3" style="white-space:pre">@@ -3,2 +3,2 @@</text>
+<text x="18" y="400" fill="#e6edf3" style="white-space:pre"> See the [docs](https://example.com/guide?utm_source=chatgpt.com).</text>
+<text x="18" y="419" fill="#ffa198" style="white-space:pre">-Install the package&#x27E6;U+E0069&#x27E7;&#x27E6;U+E0067&#x27E7;&#x27E6;U+E006E&#x27E7;&#x27E6;U+E006F&#x27E7;&#x27E6;U+E0072&#x27E7;&#x27E6;U+E0065&#x27E7;&#x27E6;U+E0020&#x27E7;&#x27E6;U+E0061&#x27E7;&#x27E6;U+E006C&#x27E7;&#x27E6;U+E006C&#x27E7;&#x27E6;U+E002&#x2026;</text>
+<text x="18" y="438" fill="#7ee787" style="white-space:pre">+Install the package as usual.</text>
+<text x="18" y="457" fill="#e6edf3" style="white-space:pre"></text>
+<text x="18" y="476" fill="#8b949e" style="white-space:pre">  validated: bytes: only the 128 byte(s) of the removed characters changed; encoding utf-8</text>
+<text x="18" y="495" fill="#8b949e" style="white-space:pre">  validated: line endings: identical</text>
+<text x="18" y="514" fill="#8b949e" style="white-space:pre">  validated: structure: strings and comments unchanged</text>
+<text x="18" y="533" fill="#8b949e" style="white-space:pre">  validated: non-fixable findings preserved: 1</text>
+<text x="18" y="552" fill="#e6edf3" style="white-space:pre"></text>
+<text x="18" y="571" fill="#e6edf3" style="white-space:pre">(dry run: no file was modified; apply with: gtaudit fix --apply)</text>
+</g></svg>

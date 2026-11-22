@@ -1,0 +1,42 @@
+#!/bin/sh
+# GouveaTech Code Audit - OPTIONAL pre-commit hook
+# Copyright (c) 2026 Angelo Gouvea
+# SPDX-License-Identifier: MIT
+#
+# Nothing is installed automatically. To use it in a repository, create .git/hooks/pre-commit with:
+#   #!/bin/sh
+#   exec sh "/path/to/gouveatech-code-audit/hooks/pre-commit"
+#
+# Default: WARNING MODE. Shows findings in staged files and lets the commit through.
+# To block commits (after you have evaluated the tool): GTAUDIT_HOOK_ENFORCE=1
+# Severity that blocks: GTAUDIT_FAIL_ON (default: high). Report language: GTAUDIT_LANG (en|pt).
+
+GTAUDIT_HOME="${GTAUDIT_HOME:-$(cd "$(dirname "$0")/.." && pwd)}"
+PY=""
+for candidate in python3 python py; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
+        PY="$candidate"
+        break
+    fi
+done
+if [ -z "$PY" ]; then
+    echo "gtaudit: Python 3.9+ not found; audit skipped (commit allowed)." >&2
+    exit 0
+fi
+
+"$PY" "$GTAUDIT_HOME/gtaudit.py" scan --staged --fail-on "${GTAUDIT_FAIL_ON:-high}"
+status=$?
+
+if [ "$status" -eq 0 ]; then
+    exit 0
+fi
+if [ "${GTAUDIT_HOOK_ENFORCE:-0}" = "1" ] && [ "$status" -eq 1 ]; then
+    echo "gtaudit: commit BLOCKED (GTAUDIT_HOOK_ENFORCE=1). Fix the findings or review them with 'gtaudit fix'." >&2
+    exit 1
+fi
+if [ "$status" -eq 1 ]; then
+    echo "gtaudit: warning mode - commit allowed despite the findings above." >&2
+else
+    echo "gtaudit: execution error ($status); commit allowed." >&2
+fi
+exit 0

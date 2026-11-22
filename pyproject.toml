@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gouveatech-code-audit"
+version = "1.1.0"
+description = "Offline source code auditor for invisible Unicode characters, homoglyphs, Trojan Source risks and AI-generated text artifacts."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Angelo Gouvêa" }]
+maintainers = [{ name = "GouveaTech" }]
+keywords = ["unicode", "trojan-source", "homoglyphs", "static-analysis", "code-security", "ai-agents", "invisible-characters"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/gouveatech/gouveatech-code-audit"
+Documentation = "https://github.com/gouveatech/gouveatech-code-audit#readme"
+Issues = "https://github.com/gouveatech/gouveatech-code-audit/issues"
+Changelog = "https://github.com/gouveatech/gouveatech-code-audit/blob/main/CHANGELOG.md"
+
+[project.scripts]
+gtaudit = "gtaudit.cli:main"
+
+[tool.setuptools]
+packages = ["gtaudit"]

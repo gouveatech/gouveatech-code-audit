@@ -1,0 +1,11 @@
+{
+  "allow": [
+    {"path": "README*.md", "kinds": ["ai_artifact"], "reason": "documentation lists AI artifacts as examples"},
+    {"path": "docs/images/*.svg", "kinds": ["ai_artifact"], "reason": "screenshots of the synthetic demo"}
+  ],
+  "git": {
+    "allowed_identities": ["256850759+angelogouvea-lab@users.noreply.github.com"],
+    "allowed_committers": ["noreply@github.com"],
+    "allowed_coauthors": []
+  }
+}

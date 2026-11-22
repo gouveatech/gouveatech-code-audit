@@ -1,0 +1,43 @@
+#!/bin/sh
+# GouveaTech Code Audit - OPTIONAL commit-msg hook (git-meta)
+# Copyright (c) 2026 Angelo Gouvea
+# SPDX-License-Identifier: MIT
+#
+# Nothing is installed automatically. To use it in a repository, create .git/hooks/commit-msg with:
+#   #!/bin/sh
+#   exec sh "/path/to/gouveatech-code-audit/hooks/commit-msg" "$1"
+#
+# Checks the message being committed: co-author / Signed-off-by trailers against the "git" policy
+# of .gtaudit.json, the author/committer identity, and hidden characters in the message.
+# Default: WARNING MODE (the commit goes through). To block: GTAUDIT_HOOK_ENFORCE=1
+# Severity that blocks: GTAUDIT_FAIL_ON (default: high). Report language: GTAUDIT_LANG (en|pt).
+
+GTAUDIT_HOME="${GTAUDIT_HOME:-$(cd "$(dirname "$0")/.." && pwd)}"
+PY=""
+for candidate in python3 python py; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
+        PY="$candidate"
+        break
+    fi
+done
+if [ -z "$PY" ]; then
+    echo "gtaudit: Python 3.9+ not found; message audit skipped (commit allowed)." >&2
+    exit 0
+fi
+
+"$PY" "$GTAUDIT_HOME/gtaudit.py" git-meta --message-file "$1" --fail-on "${GTAUDIT_FAIL_ON:-high}"
+status=$?
+
+if [ "$status" -eq 0 ]; then
+    exit 0
+fi
+if [ "${GTAUDIT_HOOK_ENFORCE:-0}" = "1" ] && [ "$status" -eq 1 ]; then
+    echo "gtaudit: commit BLOCKED (GTAUDIT_HOOK_ENFORCE=1). Fix the commit message or the identity." >&2
+    exit 1
+fi
+if [ "$status" -eq 1 ]; then
+    echo "gtaudit: warning mode - commit allowed despite the findings above." >&2
+else
+    echo "gtaudit: execution error ($status); commit allowed." >&2
+fi
+exit 0

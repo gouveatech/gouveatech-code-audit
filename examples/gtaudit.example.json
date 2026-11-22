@@ -1,0 +1,12 @@
+{
+  "exclude": ["gerado/", "docs/legado/**"],
+  "use_default_excludes": true,
+  "max_file_bytes": 5242880,
+  "fail_on": "alta",
+  "show_from": "baixa",
+  "disabled_kinds": [],
+  "allow": [
+    {"path": "src/Texto/Separador.php", "codepoints": ["U+200B"], "reason": "separador intencional documentado"}
+  ],
+  "artifact_patterns": []
+}
