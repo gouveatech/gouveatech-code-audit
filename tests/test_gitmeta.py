@@ -94,6 +94,18 @@ class GitMetaTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(self.kinds(doc), [("unexpected_author", "high"), ("unexpected_committer", "high")])
 
+    def test_reproducible_git_metadata_report(self):
+        self.policy()
+        self.commit("feat: synthetic\n", author=OTHER)
+        args = ("git-meta", "--range", "HEAD", "--lang", "en", "--reproducible")
+        expected = cli_json(*args)
+        self.assertEqual(expected, cli_json(*args, "--config", str(self.dir / ".gtaudit.json")))
+        code, doc = expected
+        self.assertEqual((code, doc["exit_code"], doc["commits_checked"]), (1, 1, 1))
+        self.assertNotIn("generated_at", doc)
+        self.assertIn("configuration: .gtaudit.json", doc["notes"])
+        self.assertIn("generated_at", cli_json("git-meta", "--range", "HEAD")[1])
+
     def test_coautoria_com_e_sem_politica(self):
         self.commit(f"feat: x\n\nCorpo.\n\nCo-authored-by: Assistente <{BOT}>\n")
         code, doc = cli_json("git-meta", "--range", "HEAD")  # sem política: metadado legítimo, só info

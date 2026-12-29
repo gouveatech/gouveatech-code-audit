@@ -65,8 +65,12 @@ jobs:
           cd "$RUNNER_TEMP/demo"
           set +e
           # the report goes outside the audited folder, otherwise it is scanned too
-          gtaudit scan . --format json > "$RUNNER_TEMP/report.json"
+          gtaudit scan . --format json --reproducible --lang en --output "$RUNNER_TEMP/report.json"
           code=$?
+          gtaudit scan . --format json --reproducible --lang en --output "$RUNNER_TEMP/report-repeat.json"
+          repeat_code=$?
           set -e
           test "$code" -eq 1
+          test "$repeat_code" -eq "$code"
+          cmp "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/report-repeat.json"
           python -c "import json, os; d = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'report.json'))); s = d['summary']; assert s['by_severity']['critical'] >= 1 and d['files_scanned'] == 5, s; print('demo ok:', s['by_severity'])"

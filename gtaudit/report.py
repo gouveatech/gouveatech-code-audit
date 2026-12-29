@@ -41,11 +41,15 @@ def skip_reason(s: Skipped, lang: str) -> str:
 
 
 def to_json(findings: list[Finding], scanned: int, skipped: list[Skipped], notes: list[str], *, mode: str,
-            fail_on: str, exit_code: int, lang: str = "en", extra: dict | None = None) -> str:
+            fail_on: str, exit_code: int, lang: str = "en", extra: dict | None = None,
+            reproducible: bool = False) -> str:
+    if reproducible:
+        findings = sorted(findings, key=lambda f: (f.path, f.line, f.column, f.kind))
+        skipped = sorted(skipped, key=lambda s: (s.display, s.reason_id))
     doc = {
         "tool": "gouveatech-code-audit",
         "version": __version__,
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **({} if reproducible else {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}),
         "mode": mode,
         "fail_on": fail_on,
         "exit_code": exit_code,

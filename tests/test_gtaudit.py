@@ -273,6 +273,34 @@ class FilesAndCliTests(TempDirCase):
         self.assertIn("modo leitura", out_pt)
         self.assertIn("Caractere de largura zero no código.", out_pt)
 
+    def test_reproducible_json_is_independent_of_input_order(self):
+        for name in ("a.js", "b.js"):
+            self.write(name, f"let v{ZWSP} = 1;\n")
+        self.write(".gtaudit.json", "{}")
+        args = ("--format", "json", "--reproducible", "--lang", "en")
+        first = cli("scan", "b.js", "a.js", "--config", str(self.dir / ".gtaudit.json"), *args)
+        second = cli("scan", "a.js", "b.js", "--config", ".gtaudit.json", *args)
+        self.assertEqual(first, second)
+        code, raw = first
+        doc = json.loads(raw)
+        self.assertEqual(code, 1)
+        self.assertEqual(doc["exit_code"], code)
+        self.assertNotIn("generated_at", doc)
+        self.assertEqual(doc["notes"], ["configuration: .gtaudit.json"])
+        self.assertEqual([(f["path"], f["line"], f["column"]) for f in doc["findings"]],
+                         [("a.js", 1, 6), ("b.js", 1, 6)])
+        self.assertIn("generated_at", cli_json("scan", "a.js")[1])
+        self.assertEqual(cli("scan", "a.js", "b.js", *args, "--output", "report.json")[0], 1)
+        self.assertEqual((self.dir / "report.json").read_bytes(), raw.encode("ascii"))
+
+    def test_report_output_error_returns_usage_code(self):
+        self.write("clean.js", "let v = 1;\n")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli("scan", "clean.js", "--output", "missing/report.json")[0], 2)
+            with self.assertRaises(SystemExit) as exc:
+                cli("scan", "clean.js", "--reproducible")
+        self.assertEqual(exc.exception.code, 2)
+
     def test_codigos_de_saida(self):
         self.write("limpo.js", "const a = 1;\n")
         self.assertEqual(cli("scan", "limpo.js")[0], 0)

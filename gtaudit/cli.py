@@ -58,6 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     scan = sub.add_parser("scan", help="read-only audit")
     _common(scan)
+    _reproducible_option(scan)
     fix = sub.add_parser("fix", help="show (and optionally apply) the safe fixes")
     _common(fix)
     fix.add_argument("--apply", action="store_true", help="apply the fixes shown (without it: dry run)")
@@ -74,8 +75,38 @@ def build_parser() -> argparse.ArgumentParser:
     meta.add_argument("--show-from", type=_severity_arg, metavar="SEVERITY", help="lowest severity shown (default: low)")
     meta.add_argument("--config", type=Path, help="configuration file (default: .gtaudit.json at the repository root)")
     meta.add_argument("--lang", choices=["en", "pt"], help="report language (default: GTAUDIT_LANG or en)")
+    _reproducible_option(meta)
     sub.add_parser("hook-path", help="print the path of the optional pre-commit hook (installs nothing)")
     return parser
+
+
+def _reproducible_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--reproducible", action="store_true",
+                        help="omit the timestamp and stabilize paths and ordering in JSON reports")
+
+
+def _config_note(source: str, root: Path, lang: str, reproducible: bool) -> str:
+    if reproducible:
+        path = Path(source).resolve()
+        try:
+            source = path.relative_to(root.resolve()).as_posix()
+        except ValueError:
+            source = path.name
+    return t(lang, "config_note", path=source)
+
+
+def _emit_report(output: str, args, exit_code: int) -> int:
+    try:
+        if args.output and getattr(args, "reproducible", False):
+            args.output.write_bytes((output + "\n").encode("utf-8"))
+        elif args.output:
+            args.output.write_text(output + "\n", encoding="utf-8")
+        else:
+            print(output)
+    except OSError as exc:
+        print(f"gtaudit: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    return exit_code
 
 
 def _root_for(args) -> Path:
@@ -98,7 +129,11 @@ def run(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(errors="backslashreplace")
     except (AttributeError, ValueError):
         pass
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    reproducible = getattr(args, "reproducible", False)
+    if reproducible and args.format != "json":
+        parser.error("--reproducible requires --format json")
     if args.command == "hook-path":
         print(Path(__file__).resolve().parent.parent / "hooks" / "pre-commit")
         return EXIT_OK
@@ -107,7 +142,8 @@ def run(argv: list[str] | None = None) -> int:
         return run_git_meta(args, lang)
 
     try:
-        cfg = load_config(_root_for(args), args.config)
+        root = _root_for(args)
+        cfg = load_config(root, args.config)
     except (OSError, ValueError, KeyError) as exc:
         print(t(lang, "config_error", error=exc), file=sys.stderr)
         return EXIT_USAGE
@@ -132,7 +168,7 @@ def run(argv: list[str] | None = None) -> int:
         print(f"gtaudit: {exc}", file=sys.stderr)
         return EXIT_USAGE
     if cfg.source:
-        notes.append(t(lang, "config_note", path=cfg.source))
+        notes.append(_config_note(cfg.source, root, lang, reproducible))
 
     opts = Options(disabled_kinds=cfg.disabled_kinds,
                    artifact_patterns=list(DEFAULT_ARTIFACT_PATTERNS) + cfg.artifact_patterns, lang=lang)
@@ -217,16 +253,12 @@ def run(argv: list[str] | None = None) -> int:
 
     if args.format == "json":
         output = to_json(findings, scanned, skipped, notes, mode=mode, fail_on=fail_on, exit_code=exit_code,
-                         lang=lang, extra=extra)
+                         lang=lang, extra=extra, reproducible=reproducible)
     else:
         output = to_human(findings, scanned, skipped, notes, mode=mode, fail_on=fail_on, show_from=show_from, lang=lang)
         if fix_lines:
             output = "\n".join(fix_lines) + "\n" + output
-    if args.output:
-        args.output.write_text(output + "\n", encoding="utf-8")
-    else:
-        print(output)
-    return exit_code
+    return _emit_report(output, args, exit_code)
 
 
 def run_git_meta(args, lang: str) -> int:
@@ -256,19 +288,16 @@ def run_git_meta(args, lang: str) -> int:
     if not policy.configured:
         notes.append(t(lang, "git_no_policy"))
     if cfg.source:
-        notes.append(t(lang, "config_note", path=cfg.source))
+        notes.append(_config_note(cfg.source, top, lang, args.reproducible))
     exit_code = EXIT_FINDINGS if worst_failing(findings, fail_on) else EXIT_OK
     if args.format == "json":
         output = to_json(findings, 0, [], notes, mode="git-meta", fail_on=fail_on, exit_code=exit_code, lang=lang,
-                         extra={"commits_checked": count, "range": rng, "policy_configured": policy.configured})
+                         extra={"commits_checked": count, "range": rng, "policy_configured": policy.configured},
+                         reproducible=args.reproducible)
     else:
         output = to_human(findings, count, [], notes, mode="git-meta", fail_on=fail_on, show_from=show_from,
                           lang=lang, scanned_key="scanned_commits")
-    if args.output:
-        args.output.write_text(output + "\n", encoding="utf-8")
-    else:
-        print(output)
-    return exit_code
+    return _emit_report(output, args, exit_code)
 
 
 def main(argv: list[str] | None = None) -> int:
