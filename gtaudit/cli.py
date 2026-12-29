@@ -124,7 +124,7 @@ def _apply_allow(cfg, rel: str, findings) -> None:
             f.suppressed, f.suppressed_reason = True, reason
 
 
-def run(argv: list[str] | None = None) -> int:
+def run(argv: list[str] | None = None, *, confine_to: Path | None = None) -> int:
     try:
         sys.stdout.reconfigure(errors="backslashreplace")
     except (AttributeError, ValueError):
@@ -176,6 +176,9 @@ def run(argv: list[str] | None = None) -> int:
     contents: dict[str, tuple] = {}
     scanned = 0
     for target in targets:
+        if confine_to is not None and not target.path.resolve().is_relative_to(confine_to):
+            print("gtaudit: scan target outside the audit directory", file=sys.stderr)
+            return EXIT_USAGE
         data = read_target(target, cfg)
         if isinstance(data, Skipped):
             skipped.append(data)

@@ -31,6 +31,55 @@ The screenshots in the main README come from exactly this demo. They are regener
 
 ## GitHub Actions
 
+### Composite action for PHP projects
+
+Replace `FULL_ACTION_COMMIT_SHA` with the full SHA of a reviewed Code Audit commit containing `action.yml`. The action uses the scanner from that commit directly. It needs Bash, Git and a supported Python on PATH, and does not install Composer packages or Python dependencies.
+
+```yaml
+name: PHP source audit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13.11'
+      - id: code-audit
+        uses: gouveatech/gouveatech-code-audit@FULL_ACTION_COMMIT_SHA
+        with:
+          directory: .
+          config: .gtaudit.json
+          fail-on: high
+          lang: en
+          reproducible: 'true'
+          git-range: HEAD
+      - if: ${{ !cancelled() && steps.code-audit.outputs.report-directory != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: php-code-audit
+          path: ${{ steps.code-audit.outputs.report-directory }}/*.json
+          if-no-files-found: ignore
+```
+
+| Input | Default | Behavior |
+|---|---|---|
+| `directory` | `.` | Scan a directory relative to the workspace. Scan targets must resolve inside that directory. |
+| `config` | CLI discovery | Policy path relative to the audit directory, resolved inside the workspace. Use its `exclude` list for generated PHP files, vendor trees, or other project exclusions. Omit this input if the example's `.gtaudit.json` does not exist. |
+| `fail-on` | `high` | Minimum severity for a failed check. |
+| `lang` | `en` | Report language, `en` or `pt`. |
+| `reproducible` | `true` | Omit volatile report fields and stabilize ordering. Use `false` to include generation time. |
+| `git-range` | empty | Run Git metadata auditing for the containing repository only when a revision or range is supplied. Fetch sufficient history for a range. Configure authorship checks in the policy. |
+
+The action writes available `source.json` and `git-meta.json` files to a unique temporary directory outside the workspace. Its outputs are `report-directory` and `exit-code`. Status `0` passes, `1` fails on findings and `2` fails on invalid input or execution errors. A report may be absent when the corresponding audit cannot run or write its result. The action logs status only. Artifacts may contain source or commit excerpts, so apply the project's access and retention policy.
+
+### Direct CLI integration
+
 With the scanner installed from a pinned revision and the audited repository checked out at the job's working directory, add these steps. Use a version that supports `--reproducible`.
 
 ```yaml
@@ -38,7 +87,7 @@ With the scanner installed from a pinned revision and the audited repository che
   run: gtaudit scan . --format json --reproducible --lang en --fail-on high --output "${{ runner.temp }}/gtaudit-source.json"
 - name: Retain source audit report
   if: always()
-  uses: actions/upload-artifact@v4
+  uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
   with:
     name: gtaudit-source
     path: ${{ runner.temp }}/gtaudit-source.json

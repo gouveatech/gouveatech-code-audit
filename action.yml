@@ -1,0 +1,50 @@
+name: GouveaTech Code Audit
+description: Audit source and optional Git metadata with JSON reports.
+inputs:
+  directory:
+    description: Directory relative to the checked-out workspace.
+    default: '.'
+  config:
+    description: Policy file relative to the audit directory. Defaults to CLI discovery.
+  fail-on:
+    description: Minimum severity that fails the audit.
+    default: high
+  lang:
+    description: Report language (en or pt).
+    default: en
+  reproducible:
+    description: Generate reproducible JSON (true or false).
+    default: 'true'
+  git-range:
+    description: Optional Git revision or range. Empty disables metadata auditing.
+outputs:
+  report-directory:
+    description: Temporary directory containing available JSON reports.
+    value: ${{ steps.audit.outputs.report-directory }}
+  exit-code:
+    description: Audit status (0 pass, 1 findings, 2 execution or configuration error).
+    value: ${{ steps.audit.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - name: Generate audit reports
+      id: audit
+      shell: bash
+      env:
+        ACTION_ROOT: ${{ github.action_path }}
+        AUDIT_DIRECTORY: ${{ inputs.directory }}
+        AUDIT_CONFIG: ${{ inputs.config }}
+        AUDIT_FAIL_ON: ${{ inputs.fail-on }}
+        AUDIT_LANG: ${{ inputs.lang }}
+        AUDIT_REPRODUCIBLE: ${{ inputs.reproducible }}
+        AUDIT_GIT_RANGE: ${{ inputs.git-range }}
+      run: python -I -B "$ACTION_ROOT/integrations/github/run_audit.py"
+    - name: Enforce audit result
+      shell: bash
+      env:
+        AUDIT_EXIT: ${{ steps.audit.outputs.exit-code }}
+      run: |
+        case "$AUDIT_EXIT" in
+          0|1|2) exit "$AUDIT_EXIT" ;;
+          *) exit 2 ;;
+        esac
